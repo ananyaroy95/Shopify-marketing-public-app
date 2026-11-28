@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { deletePermissions } from "app/utils/dbPermissionStorage.server";
 import { markShopUninstalled } from "app/utils/dbShopStorage.server";
+import { sendAppUninstalledEmail } from "app/utils/email.server";
 
 export async function action({ request }: { request: Request }) {
   const rawBody = await request.text();
@@ -41,6 +42,7 @@ export async function action({ request }: { request: Request }) {
   // "already set up" view from a prior install.
   await deletePermissions(shop);
   await markShopUninstalled(shop);
+  await sendAppUninstalledEmail(shop);
 
   return new Response("OK", { status: 200 });
 }
