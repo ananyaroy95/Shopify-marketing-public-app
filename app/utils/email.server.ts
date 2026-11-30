@@ -129,6 +129,17 @@ export async function sendAppInstalledEmail(shop: string) {
   await sendAppOwnerMail(`Adbuffs Onboard: ${shop} installed the app successfully`, html);
 }
 
+export async function sendAppUninstalledEmail(shop: string) {
+  const html = `
+    <h2>Adbuffs Onboard was uninstalled</h2>
+    ${table([
+      row("Store", shop),
+      row("Uninstalled at", new Date().toISOString()),
+    ].join(""))}
+  `;
+  await sendAppOwnerMail(`Adbuffs Onboard: ${shop} uninstalled the app`, html);
+}
+
 export async function sendStoreOwnerSetupCompletedEmail(
   shop: string,
   storeOwnerEmail: string,
