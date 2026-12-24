@@ -108,7 +108,18 @@ export async function updateShopOwner(shop: string, owner: ShopOwner) {
 export async function markShopUninstalled(shop: string) {
   await prisma.shop.updateMany({
     where: { shopDomain: shop },
-    data: { uninstalledAt: new Date() },
+    data: {
+      uninstalledAt: new Date(),
+      accessToken: "",
+      ownerName: null,
+      ownerEmail: null,
+      phone: null,
+      address1: null,
+      city: null,
+      province: null,
+      country: null,
+      zip: null,
+    },
   });
 }
 
