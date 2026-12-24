@@ -7,7 +7,6 @@ import { formatNumber } from "app/utils/formatNumber";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "app/shopify.server";
 import { savePermissions, getPermissions } from "app/utils/dbPermissionStorage.server";
-import { updateShopOwner } from "app/utils/dbShopStorage.server";
 import { sendOnboardPermissionEmail, sendStoreOwnerSetupCompletedEmail } from "app/utils/email.server";
 import { getStoreOwnerEmail } from "app/utils/storeOwnerEmail.server";
 import { loadDashboard } from "app/utils/dashboard.server";
@@ -31,58 +30,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   console.log("Shop:", session.shop);
 
   const shop = session.shop;
-
-  // Owner info requires Protected Customer Data access. This is a best-effort
-  // side-effect (persisted for later use) — it must never block the checklist
-  // from rendering, so failures here are logged and swallowed, not thrown.
-  try {
-    const response = await admin.graphql(`
-      query {
-        shop {
-          name
-          shopOwnerName
-          email
-          billingAddress {
-            phone
-            address1
-            city
-            province
-            country
-            zip
-          }
-        }
-      }
-    `);
-
-    const json: any = await response.json();
-
-    if (json.errors) {
-      throw new Error(`GraphQL query failed: ${JSON.stringify(json.errors)}`);
-    }
-
-    const s = json.data?.shop;
-    if (!s) {
-      throw new Error("Shop data not returned.");
-    }
-
-    await updateShopOwner(shop, {
-      name: s.shopOwnerName,
-      email: s.email,
-      phone: s.billingAddress?.phone,
-      address: s.billingAddress
-        ? {
-            address1: s.billingAddress.address1,
-            city: s.billingAddress.city,
-            province: s.billingAddress.province,
-            country: s.billingAddress.country,
-            zip: s.billingAddress.zip,
-          }
-        : undefined,
-    });
-    console.log("[access-diag] shop-owner update: OK");
-  } catch {
-    console.error("Failed to fetch/update shop owner info (non-fatal).");
-  }
 
   const existing = await getPermissions(shop);
   const dashboard = existing?.termsAccepted === true ? await loadDashboard(admin) : null;
