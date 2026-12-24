@@ -25,7 +25,7 @@ export async function getStoreOwnerEmail(admin: MinimalAdmin, context: string) {
 
   if (testRecipient) {
     console.warn(
-      `${context}: using TEST_STORE_OWNER_EMAIL fallback ('${testRecipient}') because the live protected shop.email lookup ` +
+      `${context}: using TEST_STORE_OWNER_EMAIL fallback because the live protected shop.email lookup ` +
         `didn't return a value. This is a testing stand-in — see storeOwnerEmail.server.ts.`,
     );
     return testRecipient;

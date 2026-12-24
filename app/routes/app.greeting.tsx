@@ -7,7 +7,6 @@ import { readFeedbackAnswers, readRoiAnswers } from "app/utils/onboardingAnswers
 import { getStoreOwnerEmail } from "app/utils/storeOwnerEmail.server";
 import GreetingPage from "app/Component/greeting";
 import { loadDashboard } from "app/utils/dashboard.server";
-import { logAdminAccessDiagnostics } from "app/utils/accessDiagnostics.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const { session, admin } = await authenticate.admin(request);
@@ -20,14 +19,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!existing?.termsAccepted) {
     return redirect("/app");
   }
-
-  // Temporary diagnostics — remove once the 403 is fixed.
-  await logAdminAccessDiagnostics(admin, {
-    shop,
-    sessionScope: session.scope,
-    hasRefreshToken: Boolean(session.refreshToken),
-    expires: session.expires ?? null,
-  });
 
   if (!existing.greetingShown) {
     const feedback = readFeedbackAnswers(request);

@@ -42,7 +42,7 @@ async function sendMail(to: string, subject: string, html: string) {
   const transport = getTransport();
   if (!transport) {
     console.warn(
-      `Email "${subject}" to ${to} was not sent: SMTP is not configured. ` +
+      `Email "${subject}" was not sent: SMTP is not configured. ` +
         `Set SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS in .env.`,
     );
     return;
@@ -55,8 +55,8 @@ async function sendMail(to: string, subject: string, html: string) {
       subject,
       html,
     });
-  } catch (error) {
-    console.error(`Failed to send email "${subject}" to ${to}:`, error);
+  } catch {
+    console.error(`Failed to send email "${subject}".`);
   }
 }
 

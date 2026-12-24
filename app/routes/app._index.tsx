@@ -11,7 +11,6 @@ import { updateShopOwner } from "app/utils/dbShopStorage.server";
 import { sendOnboardPermissionEmail, sendStoreOwnerSetupCompletedEmail } from "app/utils/email.server";
 import { getStoreOwnerEmail } from "app/utils/storeOwnerEmail.server";
 import { loadDashboard } from "app/utils/dashboard.server";
-import { logAdminAccessDiagnostics } from "app/utils/accessDiagnostics.server";
 
 // Onboarding Feedback + ROI popups are kept below but bypassed for now.
 // Set to true to restore the previous popup flow after "Authorized, Continue".
@@ -32,15 +31,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   console.log("Shop:", session.shop);
 
   const shop = session.shop;
-
-  // Temporary: log real Shopify-granted scopes and probe each Admin call alone.
-  // Remove app/utils/accessDiagnostics.server.ts once the 403 is fixed.
-  await logAdminAccessDiagnostics(admin, {
-    shop,
-    sessionScope: session.scope,
-    hasRefreshToken: Boolean(session.refreshToken),
-    expires: session.expires ?? null,
-  });
 
   // Owner info requires Protected Customer Data access. This is a best-effort
   // side-effect (persisted for later use) — it must never block the checklist
@@ -90,17 +80,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
         : undefined,
     });
     console.log("[access-diag] shop-owner update: OK");
-  } catch (ownerError) {
-    console.error("Failed to fetch/update shop owner info (non-fatal):");
-    console.error(
-      ownerError instanceof Response
-        ? `HTTP ${ownerError.status} ${await ownerError.text().catch(() => "")}`
-        : ownerError,
-    );
+  } catch {
+    console.error("Failed to fetch/update shop owner info (non-fatal).");
   }
 
   const existing = await getPermissions(shop);
-  console.log("Permissions (app checklist only, not Shopify scopes):", existing);
   const dashboard = existing?.termsAccepted === true ? await loadDashboard(admin) : null;
 
   return existing ? { ...existing, dashboard } : { dashboard };
