@@ -63,6 +63,25 @@ export async function loadSession(id: string): Promise<Session | undefined> {
   return session;
 }
 
+/**
+ * Saves the scopes Shopify reports in app/scopes_update. Returns false if the
+ * session changed in between (e.g. a token refresh), so a newer token is never
+ * overwritten with an old one.
+ */
+export async function updateSessionScope(shop: string, scope: string): Promise<boolean> {
+  const record = await prisma.session.findUnique({ where: { id: `offline_${shop}` } });
+  if (!record) return true;
+
+  const session = Session.fromPropertyArray(parseSessionData(record.data));
+  session.scope = scope;
+
+  const result = await prisma.session.updateMany({
+    where: { id: record.id, updatedAt: record.updatedAt },
+    data: { data: JSON.stringify(session.toPropertyArray()) },
+  });
+  return result.count > 0;
+}
+
 export async function deleteSession(id: string): Promise<boolean> {
   const result = await prisma.session.deleteMany({
     where: { id },

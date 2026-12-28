@@ -89,26 +89,21 @@ export async function getInstalledShop(shop: string): Promise<ShopRecord | null>
   };
 }
 
-export async function updateShopOwner(shop: string, owner: ShopOwner) {
-  await prisma.shop.update({
-    where: { shopDomain: shop },
-    data: {
-      ownerName: owner.name,
-      ownerEmail: owner.email,
-      phone: owner.phone,
-      address1: owner.address?.address1,
-      city: owner.address?.city,
-      province: owner.address?.province,
-      country: owner.address?.country,
-      zip: owner.address?.zip,
-    },
-  });
-}
-
 export async function markShopUninstalled(shop: string) {
   await prisma.shop.updateMany({
     where: { shopDomain: shop },
-    data: { uninstalledAt: new Date() },
+    data: {
+      uninstalledAt: new Date(),
+      accessToken: "",
+      ownerName: null,
+      ownerEmail: null,
+      phone: null,
+      address1: null,
+      city: null,
+      province: null,
+      country: null,
+      zip: null,
+    },
   });
 }
 

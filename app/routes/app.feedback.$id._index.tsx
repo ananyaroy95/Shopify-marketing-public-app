@@ -49,6 +49,7 @@ export default function FeedbackDetails() {
           <dt>Website URL</dt><dd>{record.websiteUrl ? <a href={record.websiteUrl} target="_blank" rel="noreferrer">{record.websiteUrl}</a> : "-"}</dd>
           <dt>How did you hear about us?</dt><dd>{record.howDidYouHear || "-"}</dd>
           <dt>Associated with Adbuffs?</dt><dd>{record.associatedWithAdbuffs || "-"}</dd>
+          <dt>Experience Rating</dt><dd>{record.experienceRating || "-"}</dd>
           <dt>Feedback</dt><dd className="details-feedback">{record.feedback}</dd>
           <dt>Created At</dt><dd>{record.createdAt.toLocaleString()}</dd>
           <dt>Updated At</dt><dd>{record.updatedAt.toLocaleString()}</dd>

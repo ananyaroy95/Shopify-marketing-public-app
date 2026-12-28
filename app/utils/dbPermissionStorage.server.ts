@@ -1,17 +1,10 @@
 import prisma from "./prisma.server";
-
-export type PermissionKey =
-  | "orders"
-  | "products"
-  | "customers"
-  | "marketing"
-  | "finance"
-  | "analytics";
+import type { PermissionKey } from "./consent";
 
 export type PermissionData = {
   permissions: Record<PermissionKey, boolean>;
   termsAccepted: boolean;
-  updatedAt: string;
+  termsVersion: string;
 };
 
 export async function savePermissions(shop: string, payload: PermissionData) {
@@ -24,27 +17,23 @@ export async function savePermissions(shop: string, payload: PermissionData) {
     throw new Error(`Shop not found: ${shop}`);
   }
 
+  const consent = {
+    orders: payload.permissions.orders,
+    customers: payload.permissions.customers,
+    analytics: payload.permissions.analytics,
+    // No longer asked for: the app does not request these data types.
+    products: false,
+    marketing: false,
+    finance: false,
+    termsAccepted: payload.termsAccepted,
+    consentedAt: new Date(),
+    termsVersion: payload.termsVersion,
+  };
+
   await prisma.permission.upsert({
     where: { shopId: shopRecord.id },
-    create: {
-      shopId: shopRecord.id,
-      orders: payload.permissions.orders,
-      products: payload.permissions.products,
-      customers: payload.permissions.customers,
-      marketing: payload.permissions.marketing,
-      finance: payload.permissions.finance,
-      analytics: payload.permissions.analytics,
-      termsAccepted: payload.termsAccepted,
-    },
-    update: {
-      orders: payload.permissions.orders,
-      products: payload.permissions.products,
-      customers: payload.permissions.customers,
-      marketing: payload.permissions.marketing,
-      finance: payload.permissions.finance,
-      analytics: payload.permissions.analytics,
-      termsAccepted: payload.termsAccepted,
-    },
+    create: { shopId: shopRecord.id, ...consent },
+    update: consent,
   });
 }
 
@@ -65,10 +54,7 @@ export async function getPermissions(shop: string) {
   return {
     permissions: {
       orders: permission.orders,
-      products: permission.products,
       customers: permission.customers,
-      marketing: permission.marketing,
-      finance: permission.finance,
       analytics: permission.analytics,
     },
     termsAccepted: permission.termsAccepted,
