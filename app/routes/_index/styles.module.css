@@ -1,73 +1,33 @@
 .index {
   align-items: center;
+  box-sizing: border-box;
   display: flex;
   justify-content: center;
-  height: 100%;
-  width: 100%;
-  text-align: center;
+  min-height: 100vh;
   padding: 1rem;
+  text-align: center;
 }
 
-.heading,
-.text {
-  padding: 0;
-  margin: 0;
+.content {
+  max-width: 36rem;
+}
+
+.heading {
+  margin: 0 0 1rem;
 }
 
 .text {
   font-size: 1.2rem;
-  padding-bottom: 2rem;
-}
-
-.content {
-  display: grid;
-  gap: 2rem;
-}
-
-.form {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  margin: 0 auto;
-  gap: 1rem;
-}
-
-.label {
-  display: grid;
-  gap: 0.2rem;
-  max-width: 20rem;
-  text-align: left;
-  font-size: 1rem;
-}
-
-.input {
-  padding: 0.4rem;
+  line-height: 1.5;
+  margin: 0 0 2rem;
 }
 
 .button {
-  padding: 0.4rem;
-}
-
-.list {
-  list-style: none;
-  padding: 0;
-  padding-top: 3rem;
-  margin: 0;
-  display: flex;
-  gap: 2rem;
-}
-
-.list > li {
-  max-width: 20rem;
-  text-align: left;
-}
-
-@media only screen and (max-width: 50rem) {
-  .list {
-    display: block;
-  }
-
-  .list > li {
-    padding-bottom: 1rem;
-  }
+  background: #1476e6;
+  border-radius: 8px;
+  color: #fff;
+  display: inline-block;
+  font-weight: 600;
+  padding: 0.75rem 1.5rem;
+  text-decoration: none;
 }

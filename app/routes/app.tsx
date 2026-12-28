@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { Outlet, useLoaderData, useLocation, useRouteError, isRouteErrorResponse } from "react-router";
+import { Outlet, useLoaderData, useRouteError, isRouteErrorResponse } from "react-router";
 import { NavMenu } from "@shopify/app-bridge-react";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
@@ -12,27 +12,23 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
   return {
     apiKey: process.env.SHOPIFY_API_KEY || "",
-    greetingShown: existing?.greetingShown === true,
+    // Same rule as the Feedback and ROI pages: open once consent is given.
+    showNav: existing?.termsAccepted === true,
   };
 }
 
 export default function App() {
-  const { apiKey, greetingShown } = useLoaderData<typeof loader>();
-  const { pathname } = useLocation();
-
-  // Menus unlock once the merchant reaches the congratulation screen. The
-  // greeting loader flips greetingShown in parallel with this loader, so the
-  // pathname check covers that first visit.
-  const showNav = greetingShown || pathname === "/app/greeting";
+  const { apiKey, showNav } = useLoaderData<typeof loader>();
 
   return (
     <AppProvider embedded apiKey={apiKey}>
-      {showNav && (
-        <NavMenu>
-          <a href="/app/feedback">Feedback</a>
-          <a href="/app/roi-calculator">ROI Calculation</a>
-        </NavMenu>
-      )}
+      <NavMenu>
+        {/* Not shown in the menu. Without it, clicking the app name in Shopify
+            admin opens "/", which is the public landing page. */}
+        <a href="/app" rel="home">Home</a>
+        {showNav && <a href="/app/feedback">Feedback</a>}
+        {showNav && <a href="/app/roi-calculator">ROI Calculation</a>}
+      </NavMenu>
       <Outlet />
     </AppProvider>
   );
