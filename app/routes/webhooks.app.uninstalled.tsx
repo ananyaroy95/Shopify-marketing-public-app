@@ -1,41 +1,24 @@
-import crypto from "crypto";
 import { deletePermissions } from "app/utils/dbPermissionStorage.server";
 import { markShopUninstalled } from "app/utils/dbShopStorage.server";
 import { findSessionIdsByShop, deleteSessions } from "app/utils/dbSessionStorage.server";
 import { sendAppUninstalledEmail } from "app/utils/email.server";
+import { hasProcessedWebhook, markWebhookProcessed } from "app/utils/processedWebhook.server";
+import { verifyWebhookHmac } from "app/utils/verifyWebhookHmac.server";
 
 export async function action({ request }: { request: Request }) {
-  const rawBody = await request.text();
-  const hmacHeader = request.headers.get("x-shopify-hmac-sha256");
+  const result = await verifyWebhookHmac(request);
+  if (!result.ok) return result.response;
 
-  if (!hmacHeader) {
-    return new Response("Missing HMAC", { status: 401 });
-  }
-
-  const secret = process.env.SHOPIFY_API_SECRET;
-  if (!secret) {
-    return new Response("Server misconfigured", { status: 500 });
-  }
-
-  const generatedHmac = crypto
-    .createHmac("sha256", secret)
-    .update(rawBody, "utf8")
-    .digest("base64");
-
-  const valid = crypto.timingSafeEqual(
-    Buffer.from(generatedHmac),
-    Buffer.from(hmacHeader),
-  );
-
-  if (!valid) {
-    return new Response("Invalid HMAC", { status: 401 });
-  }
-
-  const payload = JSON.parse(rawBody);
+  const payload = JSON.parse(result.rawBody);
   const shop = payload.myshopify_domain;
+  const webhookId = request.headers.get("x-shopify-webhook-id")?.trim() || "";
 
   if (!shop) {
     return new Response("No shop domain", { status: 400 });
+  }
+
+  if (webhookId && (await hasProcessedWebhook(webhookId))) {
+    return new Response("OK", { status: 200 });
   }
 
   // Reset onboarding on uninstall so a reinstall goes through the full
@@ -44,7 +27,17 @@ export async function action({ request }: { request: Request }) {
   await deleteSessions(await findSessionIdsByShop(shop));
   await deletePermissions(shop);
   await markShopUninstalled(shop);
-  await sendAppUninstalledEmail(shop);
+
+  if (webhookId) {
+    const claimed = await markWebhookProcessed(webhookId);
+    if (!claimed) {
+      return new Response("OK", { status: 200 });
+    }
+  }
+
+  void sendAppUninstalledEmail(shop).catch(() => {
+    console.error("Uninstall email failed.");
+  });
 
   return new Response("OK", { status: 200 });
 }

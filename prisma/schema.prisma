@@ -30,6 +30,11 @@ model session {
   updatedAt DateTime @updatedAt
 }
 
+model processedWebhook {
+  id        String   @id
+  createdAt DateTime @default(now())
+}
+
 model shop {
   id            String      @id @default(cuid())
   shopDomain    String      @unique(map: "Shop_shopDomain_key")
