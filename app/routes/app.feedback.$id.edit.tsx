@@ -43,6 +43,6 @@ export default function EditFeedback() {
   const { record } = useLoaderData<typeof loader>();
   const result = useActionData<ActionData>();
   const navigation = useNavigation();
-  const values = result?.values ?? { companyName: record.companyName, brandName: record.brandName ?? "", websiteUrl: record.websiteUrl ?? "", howDidYouHear: record.howDidYouHear ?? "", associatedWithAdbuffs: record.associatedWithAdbuffs ?? "", experienceRating: "", feedback: record.feedback };
+  const values = result?.values ?? { companyName: record.companyName, brandName: record.brandName ?? "", websiteUrl: record.websiteUrl ?? "", howDidYouHear: record.howDidYouHear ?? "", associatedWithAdbuffs: record.associatedWithAdbuffs ?? "", experienceRating: record.experienceRating ?? "", feedback: record.feedback };
   return <main className="custom-page"><section className="custom-panel feedback-panel"><Link className="wizard-back" to={`/app/feedback/${record.id}`}>← Back to Feedback Details</Link><p className="custom-eyebrow">Adbuffs Onboard</p><h1 className="custom-title">Edit Feedback</h1><p className="custom-intro">Update this feedback record.</p><FeedbackCrudForm mode="edit" values={values} errors={result?.errors} submitting={navigation.state !== "idle"} /></section></main>;
 }

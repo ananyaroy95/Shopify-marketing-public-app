@@ -64,6 +64,7 @@ export async function createFeedback(shop: string, input: FeedbackInput) {
       websiteUrl: input.websiteUrl || null,
       howDidYouHear: input.howDidYouHear || null,
       associatedWithAdbuffs: input.associatedWithAdbuffs || null,
+      experienceRating: input.experienceRating || null,
       feedback: input.feedback,
     },
   });
@@ -82,6 +83,7 @@ export async function updateFeedback(shop: string, id: string, input: FeedbackIn
       websiteUrl: input.websiteUrl || null,
       howDidYouHear: input.howDidYouHear || null,
       associatedWithAdbuffs: input.associatedWithAdbuffs || null,
+      experienceRating: input.experienceRating || null,
       feedback: input.feedback,
     },
   });

@@ -59,8 +59,28 @@ function readCookie(request: Request, name: string) {
   return match?.slice(prefix.length);
 }
 
+// Browsers drop cookies over about 4 KB, so the longest answers are shortened
+// until they fit. The full text is already sent in the feedback email.
+const MAX_COOKIE_VALUE = 3800;
+
+function fitFeedbackToCookie(answers: FeedbackAnswers): FeedbackAnswers {
+  const result = { ...answers };
+  const keys = Object.keys(result) as (keyof FeedbackAnswers)[];
+
+  while (encode(result).length > MAX_COOKIE_VALUE) {
+    const longest = keys.reduce((a, b) => (result[b].length > result[a].length ? b : a));
+    const characters = Array.from(result[longest]);
+    result[longest] = characters.slice(0, Math.floor(characters.length * 0.9)).join("");
+  }
+
+  for (const key of keys) {
+    if (result[key] !== answers[key]) result[key] += "... (shortened)";
+  }
+  return result;
+}
+
 export function withFeedbackAnswersCookie(answers: FeedbackAnswers) {
-  return cookieHeader(FEEDBACK_COOKIE, encode(answers));
+  return cookieHeader(FEEDBACK_COOKIE, encode(fitFeedbackToCookie(answers)));
 }
 
 export function readFeedbackAnswers(request: Request) {
