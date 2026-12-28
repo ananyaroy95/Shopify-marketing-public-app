@@ -7,6 +7,7 @@ import { withRoiAnswersCookie } from "app/utils/onboardingAnswersCookie.server";
 import { getStoreOwnerEmail } from "app/utils/storeOwnerEmail.server";
 import { ROI_PERIODS, calculateRoi, readRoiInput } from "app/utils/roi.server";
 import type { RoiPeriod } from "app/utils/roi.server";
+import { CONSENT_REQUIRED_ERROR } from "app/utils/consent";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const { session } = await authenticate.admin(request);
@@ -26,6 +27,10 @@ type RoiActionResult = {
 // child routes, so this action stays the calculator email step.
 export async function action({ request }: ActionFunctionArgs) {
   const { session, admin } = await authenticate.admin(request);
+  if ((await getPermissions(session.shop))?.termsAccepted !== true) {
+    return data<RoiActionResult>({ error: CONSENT_REQUIRED_ERROR }, { status: 403 });
+  }
+
   const input = readRoiInput(await request.formData());
   const monthlyValues = [input.grossSales, input.orders, input.newCustomers, input.totalSessions, input.spends];
 

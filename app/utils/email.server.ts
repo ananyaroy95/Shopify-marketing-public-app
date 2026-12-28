@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
-import type { PermissionKey } from "app/utils/dbPermissionStorage.server";
+import { PERMISSION_KEYS, PERMISSION_LABELS } from "app/utils/consent";
+import type { PermissionKey } from "app/utils/consent";
 import type { FeedbackAnswers, RoiAnswers } from "app/utils/onboardingAnswersCookie.server";
 
 // Outgoing email for the onboarding wizard. SMTP details are read from env
@@ -104,17 +105,8 @@ function table(rows: string) {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:640px;font-family:Arial,sans-serif;font-size:14px;">${rows}</table>`;
 }
 
-const PERMISSION_LABELS: Record<PermissionKey, string> = {
-  orders: "Orders",
-  products: "Products",
-  customers: "Customers",
-  marketing: "Marketing",
-  finance: "Finance",
-  analytics: "Analytics",
-};
-
 function permissionsGranted(permissions: Record<PermissionKey, boolean>) {
-  const granted = (Object.keys(PERMISSION_LABELS) as PermissionKey[]).filter((key) => permissions[key]);
+  const granted = PERMISSION_KEYS.filter((key) => permissions[key]);
   return granted.length ? granted.map((key) => PERMISSION_LABELS[key]).join(", ") : "None";
 }
 

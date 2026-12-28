@@ -6,6 +6,7 @@ import { createFeedback, deleteFeedback, normalizeWebsiteUrl, readFeedbackInput,
 import { sendFeedbackEmail, sendStoreOwnerFeedbackEmail } from "app/utils/email.server";
 import { getStoreOwnerEmail } from "app/utils/storeOwnerEmail.server";
 import { withFeedbackAnswersCookie } from "app/utils/onboardingAnswersCookie.server";
+import { CONSENT_REQUIRED_ERROR } from "app/utils/consent";
 
 async function requireOnboarding(request: Request) {
   const auth = await authenticate.admin(request);
@@ -21,6 +22,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 export async function action({ request }: ActionFunctionArgs) {
   const { session, admin } = await authenticate.admin(request);
+  if ((await getPermissions(session.shop))?.termsAccepted !== true) {
+    return data({ success: false, error: CONSENT_REQUIRED_ERROR }, { status: 403 });
+  }
+
   const formData = await request.formData();
   const intent = String(formData.get("intent") ?? "popup");
 

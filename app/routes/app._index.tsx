@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, ChangeEvent } from "react";
-import { useFetcher, useLoaderData, useNavigate, useNavigation, useSearchParams } from "react-router";
+import { data, useFetcher, useLoaderData, useNavigate, useNavigation, useSearchParams } from "react-router";
 import GreetingPage from "app/Component/greeting";
 import FeedbackFields from "app/Component/FeedbackFields";
 import RoiFields from "app/Component/RoiFields";
@@ -10,6 +10,8 @@ import { savePermissions, getPermissions } from "app/utils/dbPermissionStorage.s
 import { sendOnboardPermissionEmail, sendStoreOwnerSetupCompletedEmail } from "app/utils/email.server";
 import { getStoreOwnerEmail } from "app/utils/storeOwnerEmail.server";
 import { loadDashboard } from "app/utils/dashboard.server";
+import { PERMISSION_KEYS, PERMISSION_LABELS, TERMS_VERSION, parseConsent } from "app/utils/consent";
+import type { PermissionKey } from "app/utils/consent";
 
 // Onboarding Feedback + ROI popups are kept below but bypassed for now.
 // Set to true to restore the previous popup flow after "Authorized, Continue".
@@ -22,8 +24,6 @@ type RoiResult = {
   ncac: number;
   costPerSession: number;
 };
-
-type PermissionKey = | "orders" | "products" | "customers" | "marketing" | "finance" | "analytics";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const { session, admin } = await authenticate.admin(request);
@@ -41,22 +41,24 @@ export async function action({ request }: ActionFunctionArgs) {
   const { session, admin } = await authenticate.admin(request);
   const shop = session.shop;
   const formData = await request.formData();
-  const permissions = JSON.parse(formData.get("permissions") as string);
-  const termsAccepted = formData.get("termsAccepted") === "true";
+  const permissions = parseConsent(formData);
+  if (!permissions) {
+    return data(
+      { saved: false, error: "Please tick every box and accept the Terms & Policy to continue." },
+      { status: 400 },
+    );
+  }
+
   const wasSetupComplete = (await getPermissions(shop))?.termsAccepted === true;
 
-  await savePermissions(shop, {
-    permissions,
-    termsAccepted,
-    updatedAt: new Date().toISOString(),
-  });
+  await savePermissions(shop, { permissions, termsAccepted: true, termsVersion: TERMS_VERSION });
 
   // Email #1: notify the App Owner as soon as permissions are granted.
-  await sendOnboardPermissionEmail(shop, permissions, termsAccepted);
+  await sendOnboardPermissionEmail(shop, permissions, true);
 
-  if (!wasSetupComplete && termsAccepted) {
+  if (!wasSetupComplete) {
     const storeOwnerEmail = await getStoreOwnerEmail(admin, "Setup completed");
-    await sendStoreOwnerSetupCompletedEmail(shop, storeOwnerEmail, permissions, termsAccepted);
+    await sendStoreOwnerSetupCompletedEmail(shop, storeOwnerEmail, permissions, true);
   }
 
   // Bypass Feedback + ROI onboarding popups, then show the congratulations screen.
@@ -85,10 +87,7 @@ export default function EnhancedChecklist() {
   const reset = searchParams.get("reset") === "true";
   const [checks, setChecks] = useState<Record<PermissionKey, boolean>>({
     orders: false,
-    products: false,
     customers: false,
-    marketing: false,
-    finance: false,
     analytics: false,
   });
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -134,25 +133,14 @@ export default function EnhancedChecklist() {
   const handleSelectAll = (checked: boolean) => {
     setChecks({
       orders: checked,
-      products: checked,
       customers: checked,
-      marketing: checked,
-      finance: checked,
       analytics: checked,
     });
   };
-  // Finance is the only voluntary/optional permission — every other checkbox,
-  // plus Terms & Policy, must be checked before the merchant can proceed.
-  const canProceed =
-    checks.orders && checks.products && checks.customers && checks.marketing && checks.analytics && termsAccepted;
-  const OPTIONS: { key: PermissionKey; label: string }[] = [
-    { key: "orders", label: "Orders" },
-    { key: "products", label: "Products" },
-    { key: "customers", label: "Customers" },
-    { key: "marketing", label: "Marketing" },
-    { key: "finance", label: "Finance" },
-    { key: "analytics", label: "Analytics" },
-  ];
+  // Every checkbox plus Terms & Policy is required. The server checks the same
+  // rules in parseConsent, so this only controls the button.
+  const canProceed = PERMISSION_KEYS.every((key) => checks[key]) && termsAccepted;
+  const saveError = fetcher.data && "error" in fetcher.data ? fetcher.data.error : undefined;
 
   const showSetupCompleted =
     !ENABLE_ONBOARDING_FEEDBACK_ROI_POPUPS &&
@@ -196,7 +184,7 @@ export default function EnhancedChecklist() {
 
         <div className="intro">
           <h3>Welcome to The Adbuffs Onboarding App</h3>
-          <p>By installing Adbuffs Onboard, you consent to the app accessing necessary data from your Shopify store, including, but not limited to, marketing information, customer details, order data, product information, and analytics.</p>
+          <p>By installing Adbuffs Onboard, you consent to the app accessing the following data from your Shopify store: orders, customers, and reports &amp; analytics.</p>
           <p>This data is used only to operate the app and optimize your marketing campaigns. It is not shared with third parties for unrelated purposes.</p>
           <p>Plug the app into your store and keep track of customer approvals, spot useful trends, and make better marketing decisions along the way. Everything runs securely in the background while you focus on growing your store.</p>
           <ul className="text-li">
@@ -220,10 +208,10 @@ export default function EnhancedChecklist() {
 
             <div className="divider" />
 
-            {OPTIONS.map((option) => (
-              <label key={option.key} className="checkbox">
-                <input type="checkbox" checked={checks[option.key]} onChange={handleChange(option.key)} />
-                <span className="checkbox-label">{option.label}</span>
+            {PERMISSION_KEYS.map((key) => (
+              <label key={key} className="checkbox">
+                <input type="checkbox" checked={checks[key]} onChange={handleChange(key)} />
+                <span className="checkbox-label">{PERMISSION_LABELS[key]}</span>
                 <span className="checkbox-checkmark" />
               </label>
             ))}
@@ -239,6 +227,8 @@ export default function EnhancedChecklist() {
               <span className="checkbox-checkmark" />
             </label>
           </div>
+
+          {saveError && <p className="custom-error" role="alert">{saveError}</p>}
 
           <div className="actions">
             <button type="submit" className="next-button" disabled={!canProceed || isSaving}> Authorized, Continue </button>
