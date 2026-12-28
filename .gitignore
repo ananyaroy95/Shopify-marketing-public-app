@@ -21,6 +21,7 @@ storage/
 
 # Ignore backup zip files
 *.zip
+db-backups/
 
 /extensions/*/dist
 
