@@ -23,6 +23,9 @@ export async function getStoreOwnerEmail(admin: MinimalAdmin, context: string) {
     console.error(`${context}: failed to load store owner email (non-fatal):`, error);
   }
 
+  // Kept for quick testing only. This runs in production when the live lookup
+  // fails, so never set TEST_STORE_OWNER_EMAIL in the production .env: merchant
+  // data would be emailed to the test inbox (audit finding H7).
   if (testRecipient) {
     console.warn(
       `${context}: using TEST_STORE_OWNER_EMAIL fallback because the live protected shop.email lookup ` +
