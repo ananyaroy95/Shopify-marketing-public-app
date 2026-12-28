@@ -24,7 +24,7 @@ echo "Pull latest code..."
 git pull origin main
 
 echo "Installing packages..."
-npm ci
+npm ci --include=dev
 
 echo "Generating Prisma..."
 npx prisma generate
@@ -55,7 +55,8 @@ DB_NAME="$(
   '
 )"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-mysqldump --defaults-extra-file="$CNF_FILE" --single-transaction --routines "$DB_NAME" > "db-backups/adbuffs-$STAMP.sql"
+# The dump holds access tokens, so only the ubuntu user may read it.
+(umask 077 && mysqldump --defaults-extra-file="$CNF_FILE" --single-transaction --routines "$DB_NAME" > "db-backups/adbuffs-$STAMP.sql")
 rm -f "$CNF_FILE"
 
 echo "Updating database..."

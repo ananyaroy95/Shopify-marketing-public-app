@@ -79,20 +79,8 @@ function mapCount(count: CountResult): CountDashboard {
 export async function loadDashboard(admin: AdminClient): Promise<DashboardData> {
   const variables = { today: todayQuery() };
 
-  // Run sequentially so logs show which query fails (customers vs orders).
-  console.log("[access-diag] dashboard customersCount query starting");
   const customers = await runQuery<{ customersCount: CountResult }>(admin, CUSTOMERS_QUERY, variables);
-  console.log(
-    "[access-diag] dashboard customersCount:",
-    customers ? "OK" : "FAILED",
-  );
-
-  console.log("[access-diag] dashboard ordersCount query starting");
   const orders = await runQuery<{ ordersCount: CountResult }>(admin, ORDERS_QUERY, variables);
-  console.log(
-    "[access-diag] dashboard ordersCount:",
-    orders ? "OK" : "FAILED",
-  );
 
   return {
     customers: customers ? mapCount(customers.customersCount) : unavailable,
