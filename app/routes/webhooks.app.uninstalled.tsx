@@ -4,6 +4,7 @@ import { findSessionIdsByShop, deleteSessions } from "app/utils/dbSessionStorage
 import { sendAppUninstalledEmail } from "app/utils/email.server";
 import { hasProcessedWebhook, markWebhookProcessed } from "app/utils/processedWebhook.server";
 import { verifyWebhookHmac } from "app/utils/verifyWebhookHmac.server";
+import { runInBackground, takeEmailQuota } from "app/utils/emailQuota.server";
 
 export async function action({ request }: { request: Request }) {
   const result = await verifyWebhookHmac(request);
@@ -35,9 +36,11 @@ export async function action({ request }: { request: Request }) {
     }
   }
 
-  void sendAppUninstalledEmail(shop).catch(() => {
-    console.error("Uninstall email failed.");
-  });
+  if (await takeEmailQuota(shop, 1)) {
+    runInBackground("Uninstall email", async () => {
+      await sendAppUninstalledEmail(shop);
+    });
+  }
 
   return new Response("OK", { status: 200 });
 }

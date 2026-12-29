@@ -5,7 +5,7 @@ import type { FeedbackAnswers, RoiAnswers } from "app/utils/onboardingAnswersCoo
 
 // Outgoing email for the onboarding wizard. SMTP details are read from env
 // vars (SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS,
-// EMAIL_FROM_ADDRESS, APP_OWNER_EMAIL). The client hasn't shared their real
+// EMAIL_FROM_ADDRESS, APP_OWNER_EMAIL, EMAILS_PER_SHOP_PER_HOUR). The client hasn't shared their real
 // SMTP details yet — fill these in with your own test account (e.g. Gmail
 // with an app password, or Mailtrap) in .env, and swap them for the client's
 // values later. Nothing here is required for the app to boot: if SMTP isn't

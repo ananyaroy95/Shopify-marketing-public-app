@@ -1,4 +1,5 @@
 import prisma from "./prisma.server";
+import { deleteEmailQuota } from "./emailQuota.server";
 
 export type ShopOwner = {
   name?: string;
@@ -111,4 +112,7 @@ export async function uninstallShop(shop: string) {
   await prisma.shop.deleteMany({
     where: { shopDomain: shop },
   });
+  // Quota is not a shop relation, so uninstall/reinstall cannot reset the hour.
+  // Shop redact is the GDPR delete, so the quota row goes with it.
+  await deleteEmailQuota(shop);
 }
