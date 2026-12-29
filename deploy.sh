@@ -71,4 +71,7 @@ pm2 startOrReload ecosystem.config.cjs --update-env
 echo "Saving PM2..."
 pm2 save
 
+echo "Securing secret files..."
+chmod 600 .env .env.production ~/.pm2/dump.pm2
+
 echo "Deployment completed."
