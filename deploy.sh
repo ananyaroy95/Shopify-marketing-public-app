@@ -56,11 +56,11 @@ DB_NAME="$(
 )"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 # The dump holds access tokens, so only the ubuntu user may read it.
-(umask 077 && mysqldump --defaults-extra-file="$CNF_FILE" --single-transaction --routines "$DB_NAME" > "db-backups/adbuffs-$STAMP.sql")
+(umask 077 && mysqldump --defaults-extra-file="$CNF_FILE" --no-tablespaces --single-transaction --routines "$DB_NAME" > "db-backups/adbuffs-$STAMP.sql")
 rm -f "$CNF_FILE"
 
 echo "Updating database..."
-npx prisma db push
+npx prisma migrate deploy
 
 echo "Building project..."
 npm run build

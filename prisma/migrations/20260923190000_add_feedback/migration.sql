@@ -1,5 +1,5 @@
 -- CreateTable
-CREATE TABLE `Feedback` (
+CREATE TABLE `feedback` (
     `id` VARCHAR(191) NOT NULL,
     `shop` VARCHAR(191) NOT NULL,
     `companyName` VARCHAR(191) NOT NULL,
@@ -11,9 +11,9 @@ CREATE TABLE `Feedback` (
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
-    INDEX `Feedback_shop_createdAt_idx`(`shop`, `createdAt`),
+    INDEX `feedback_shop_createdAt_idx`(`shop`, `createdAt`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- AddForeignKey
-ALTER TABLE `Feedback` ADD CONSTRAINT `Feedback_shop_fkey` FOREIGN KEY (`shop`) REFERENCES `Shop`(`shopDomain`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `feedback` ADD CONSTRAINT `Feedback_shop_fkey` FOREIGN KEY (`shop`) REFERENCES `shop`(`shopDomain`) ON DELETE CASCADE ON UPDATE CASCADE;

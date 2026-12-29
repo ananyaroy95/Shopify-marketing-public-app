@@ -20,4 +20,4 @@ CREATE TABLE `RoiCalculation` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- AddForeignKey
-ALTER TABLE `RoiCalculation` ADD CONSTRAINT `RoiCalculation_shop_fkey` FOREIGN KEY (`shop`) REFERENCES `Shop`(`shopDomain`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `RoiCalculation` ADD CONSTRAINT `RoiCalculation_shop_fkey` FOREIGN KEY (`shop`) REFERENCES `shop`(`shopDomain`) ON DELETE CASCADE ON UPDATE CASCADE;
