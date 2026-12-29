@@ -8,6 +8,7 @@ import type { FeedbackInput, FeedbackErrors } from "app/utils/feedback.server";
 import { sendFeedbackEmail } from "app/utils/email.server";
 import { sendStoreOwnerFeedbackEmail } from "app/utils/email.server";
 import { getStoreOwnerEmail } from "app/utils/storeOwnerEmail.server";
+import { runInBackground, takeEmailQuota } from "app/utils/emailQuota.server";
 
 async function authorize(request: Request) {
   const auth = await authenticate.admin(request);
@@ -38,9 +39,13 @@ export async function action({ request }: ActionFunctionArgs) {
       experienceRating: input.experienceRating,
       feedback: input.feedback,
     };
-    await sendFeedbackEmail(session.shop, fields);
-    const storeOwnerEmail = await getStoreOwnerEmail(admin, "Feedback submission");
-    await sendStoreOwnerFeedbackEmail(session.shop, storeOwnerEmail, fields);
+    if (await takeEmailQuota(session.shop, 2)) {
+      runInBackground("Feedback emails", async () => {
+        await sendFeedbackEmail(session.shop, fields);
+        const storeOwnerEmail = await getStoreOwnerEmail(admin, "Feedback submission");
+        await sendStoreOwnerFeedbackEmail(session.shop, storeOwnerEmail, fields);
+      });
+    }
     return redirect("/app/feedback?message=created");
   } catch (error) {
     console.error("Failed to create feedback:", error);

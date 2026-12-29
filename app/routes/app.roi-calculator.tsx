@@ -8,6 +8,7 @@ import { getStoreOwnerEmail } from "app/utils/storeOwnerEmail.server";
 import { ROI_PERIODS, calculateRoi, readRoiInput } from "app/utils/roi.server";
 import type { RoiPeriod } from "app/utils/roi.server";
 import { CONSENT_REQUIRED_ERROR } from "app/utils/consent";
+import { runInBackground, takeEmailQuota } from "app/utils/emailQuota.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const { session } = await authenticate.admin(request);
@@ -39,9 +40,13 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 
   const result = { periodDays: input.periodDays, ...calculateRoi(input) };
-  const storeOwnerEmail = await getStoreOwnerEmail(admin, "ROI calculator");
   const answers = { ...input, ...result };
-  await sendRoiResultEmail(session.shop, storeOwnerEmail, answers);
+  if (await takeEmailQuota(session.shop, 1)) {
+    runInBackground("ROI result email", async () => {
+      const storeOwnerEmail = await getStoreOwnerEmail(admin, "ROI calculator");
+      await sendRoiResultEmail(session.shop, storeOwnerEmail, answers);
+    });
+  }
 
   return data<RoiActionResult>({ result }, { headers: { "Set-Cookie": withRoiAnswersCookie(answers) } });
 }

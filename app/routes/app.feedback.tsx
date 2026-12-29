@@ -7,6 +7,7 @@ import { sendFeedbackEmail, sendStoreOwnerFeedbackEmail } from "app/utils/email.
 import { getStoreOwnerEmail } from "app/utils/storeOwnerEmail.server";
 import { withFeedbackAnswersCookie } from "app/utils/onboardingAnswersCookie.server";
 import { CONSENT_REQUIRED_ERROR } from "app/utils/consent";
+import { runInBackground, takeEmailQuota } from "app/utils/emailQuota.server";
 
 async function requireOnboarding(request: Request) {
   const auth = await authenticate.admin(request);
@@ -56,9 +57,13 @@ export async function action({ request }: ActionFunctionArgs) {
         experienceRating: input.experienceRating,
         feedback: input.feedback,
       };
-      await sendFeedbackEmail(session.shop, fields);
-      const storeOwnerEmail = await getStoreOwnerEmail(admin, "Feedback submission");
-      await sendStoreOwnerFeedbackEmail(session.shop, storeOwnerEmail, fields);
+      if (await takeEmailQuota(session.shop, 2)) {
+        runInBackground("Feedback emails", async () => {
+          await sendFeedbackEmail(session.shop, fields);
+          const storeOwnerEmail = await getStoreOwnerEmail(admin, "Feedback submission");
+          await sendStoreOwnerFeedbackEmail(session.shop, storeOwnerEmail, fields);
+        });
+      }
       return redirect("/app/feedback?message=created");
     } catch (error) {
       console.error("Failed to create feedback:", error);
@@ -79,9 +84,13 @@ export async function action({ request }: ActionFunctionArgs) {
   if (fields.websiteUrl) {
     try { new URL(fields.websiteUrl); } catch { return data({ success: false, error: "Please enter a valid Website URL." }); }
   }
-  await sendFeedbackEmail(session.shop, fields);
-  const storeOwnerEmail = await getStoreOwnerEmail(admin, "Feedback submission");
-  await sendStoreOwnerFeedbackEmail(session.shop, storeOwnerEmail, fields);
+  if (await takeEmailQuota(session.shop, 2)) {
+    runInBackground("Feedback emails", async () => {
+      await sendFeedbackEmail(session.shop, fields);
+      const storeOwnerEmail = await getStoreOwnerEmail(admin, "Feedback submission");
+      await sendStoreOwnerFeedbackEmail(session.shop, storeOwnerEmail, fields);
+    });
+  }
   return data({ success: true }, { headers: { "Set-Cookie": withFeedbackAnswersCookie(fields) } });
 }
 

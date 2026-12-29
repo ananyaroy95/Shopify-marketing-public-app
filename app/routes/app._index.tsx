@@ -9,6 +9,7 @@ import { authenticate } from "app/shopify.server";
 import { savePermissions, getPermissions } from "app/utils/dbPermissionStorage.server";
 import { sendOnboardPermissionEmail, sendStoreOwnerSetupCompletedEmail } from "app/utils/email.server";
 import { getStoreOwnerEmail } from "app/utils/storeOwnerEmail.server";
+import { runInBackground, takeEmailQuota } from "app/utils/emailQuota.server";
 import { loadDashboard } from "app/utils/dashboard.server";
 import { PERMISSION_KEYS, PERMISSION_LABELS, TERMS_VERSION, parseConsent } from "app/utils/consent";
 import type { PermissionKey } from "app/utils/consent";
@@ -53,12 +54,15 @@ export async function action({ request }: ActionFunctionArgs) {
 
   await savePermissions(shop, { permissions, termsAccepted: true, termsVersion: TERMS_VERSION });
 
-  // Email #1: notify the App Owner as soon as permissions are granted.
-  await sendOnboardPermissionEmail(shop, permissions, true);
-
+  // Email #1 is once per consent. A later POST still saves, but sends nothing.
   if (!wasSetupComplete) {
-    const storeOwnerEmail = await getStoreOwnerEmail(admin, "Setup completed");
-    await sendStoreOwnerSetupCompletedEmail(shop, storeOwnerEmail, permissions, true);
+    if (await takeEmailQuota(shop, 2)) {
+      runInBackground("Consent emails", async () => {
+        await sendOnboardPermissionEmail(shop, permissions, true);
+        const storeOwnerEmail = await getStoreOwnerEmail(admin, "Setup completed");
+        await sendStoreOwnerSetupCompletedEmail(shop, storeOwnerEmail, permissions, true);
+      });
+    }
   }
 
   // Bypass Feedback + ROI onboarding popups, then show the congratulations screen.

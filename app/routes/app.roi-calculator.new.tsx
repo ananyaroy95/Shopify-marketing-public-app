@@ -10,6 +10,7 @@ import { getStoreOwnerEmail } from "app/utils/storeOwnerEmail.server";
 import { getShopifyRoiMetrics } from "app/utils/shopifyRoiMetrics.server";
 import { ROI_PERIODS } from "app/utils/roi";
 import type { RoiPeriod } from "app/utils/roi";
+import { runInBackground, takeEmailQuota } from "app/utils/emailQuota.server";
 
 async function authorize(request: Request) {
   const auth = await authenticate.admin(request);
@@ -61,8 +62,12 @@ export async function action({ request }: ActionFunctionArgs) {
     await createRoi(session.shop, input);
     // Create only: notify Store Owner (same as previous onboarding ROI email).
     const metrics = calculateRoi(input);
-    const storeOwnerEmail = await getStoreOwnerEmail(admin, "ROI calculator");
-    await sendRoiResultEmail(session.shop, storeOwnerEmail, { ...input, ...metrics });
+    if (await takeEmailQuota(session.shop, 1)) {
+      runInBackground("ROI result email", async () => {
+        const storeOwnerEmail = await getStoreOwnerEmail(admin, "ROI calculator");
+        await sendRoiResultEmail(session.shop, storeOwnerEmail, { ...input, ...metrics });
+      });
+    }
     return redirect("/app/roi-calculator?message=created");
   } catch (error) {
     console.error("Failed to create ROI calculation:", error);

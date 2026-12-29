@@ -37,6 +37,12 @@ model processedWebhook {
   createdAt DateTime @default(now())
 }
 
+model emailQuota {
+  shop        String   @id
+  windowStart DateTime
+  sent        Int      @default(0)
+}
+
 model shop {
   id            String      @id @default(cuid())
   shopDomain    String      @unique(map: "Shop_shopDomain_key")

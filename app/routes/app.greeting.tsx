@@ -7,6 +7,7 @@ import { readFeedbackAnswers, readRoiAnswers } from "app/utils/onboardingAnswers
 import { getStoreOwnerEmail } from "app/utils/storeOwnerEmail.server";
 import GreetingPage from "app/Component/greeting";
 import { loadDashboard } from "app/utils/dashboard.server";
+import { runInBackground, takeEmailQuota } from "app/utils/emailQuota.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const { session, admin } = await authenticate.admin(request);
@@ -24,7 +25,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const feedback = readFeedbackAnswers(request);
     const roi = readRoiAnswers(request);
     await markGreetingShown(shop);
-    await sendGreetingSummary(admin, shop, existing.permissions, existing.termsAccepted, feedback, roi);
+    if (await takeEmailQuota(shop, 1)) {
+      runInBackground("Greeting summary email", async () => {
+        await sendGreetingSummary(admin, shop, existing.permissions, existing.termsAccepted, feedback, roi);
+      });
+    }
   }
 
   return { dashboard: await loadDashboard(admin) };

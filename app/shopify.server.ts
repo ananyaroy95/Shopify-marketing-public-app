@@ -15,6 +15,7 @@ import {
 } from "@shopify/shopify-app-react-router/server";
 import { saveShop } from "./utils/dbShopStorage.server";
 import { sendAppInstalledEmail } from "./utils/email.server";
+import { runInBackground, takeEmailQuota } from "./utils/emailQuota.server";
 
 const scopes =
   process.env.SCOPES?.split(",")
@@ -51,7 +52,11 @@ const shopify = shopifyApp({
 
       if (!shop || !accessToken) return;
       const isNewInstall = await saveShop(shop, accessToken);
-      if (isNewInstall) await sendAppInstalledEmail(shop);
+      if (isNewInstall && (await takeEmailQuota(shop, 1))) {
+        runInBackground("Install email", async () => {
+          await sendAppInstalledEmail(shop);
+        });
+      }
     },
   },
 
